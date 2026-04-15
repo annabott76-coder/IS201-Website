@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Tic-Tac-Toe — Best of 3</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: system-ui, sans-serif;
+      background: rgba(255, 192, 203, 0.466);
+      color: #1a1a1a;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #app {
+      background: pink;
+      border-radius: 16px;
+      padding: 2rem 1.5rem;
+      max-width: 420px;
+      width: 100%;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.08);
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    #tagline {
+      text-align: center;
+      font-size: 13px;
+      color: #888;
+      margin-bottom: 1.25rem;
+    }
+
+    #scoreboard {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 1.25rem;
+    }
+
+    .score-card {
+      background: #f5f5f0;
+      border-radius: 10px;
+      padding: 10px 20px;
+      text-align: center;
+      min-width: 90px;
+      border: 2px solid transparent;
+      transition: border-color 0.2s;
+    }
+
+    .score-card.active { border-color: #378ADD; }
+
+    .score-card .label {
+      font-size: 12px;
+      color: #888;
+      margin-bottom: 4px;
+    }
+
+    .score-card .num {
+      font-size: 28px;
+      font-weight: 600;
+    }
+
+    #score-you { color: #378ADD; }
+    #score-ai  { color: #D85A30; }
+
+    #status {
+      text-align: center;
+      font-size: 15px;
+      color: #555;
+      margin-bottom: 1rem;
+      min-height: 22px;
+    }
+
+    #board {
+      display: grid;
+      grid-template-columns: repeat(3, 90px);
+      grid-template-rows: repeat(3, 90px);
+      gap: 8px;
+      margin: 0 auto 1.25rem;
+      width: calc(3 * 90px + 16px);
+    }
+
+    .cell {
+      width: 90px;
+      height: 90px;
+      background: #f5f5f0;
+      border-radius: 10px;
+      border: 1.5px solid #e0e0d8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 38px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+      user-select: none;
+    }
+
+    .cell:hover:not(.taken) {
+      background: #eaeae4;
+      border-color: #bbb;
+    }
+
+    .cell.taken { cursor: default; }
+    .cell.x { color: #378ADD; }
+    .cell.o { color: #D85A30; }
+    .cell.win { background: #ddeeff; border-color: #85B7EB; }
+
+    #commentary {
+      min-height: 38px;
+      text-align: center;
+      font-size: 14px;
+      font-style: italic;
+      color: #888;
+      margin-bottom: 1rem;
+      padding: 0 8px;
+    }
+
+    #winner-banner {
+      display: none;
+      text-align: center;
+      background: #f5f5f0;
+      border-radius: 12px;
+      padding: 1.25rem 1rem;
+      margin-bottom: 1rem;
+      border: 1.5px solid #e0e0d8;
+    }
+
+    #winner-banner h3 { font-size: 20px; font-weight: 600; margin-bottom: 6px; }
+    #winner-banner p  { font-size: 14px; color: #666; }
+
+    #controls {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    select, button {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1.5px solid #d0d0c8;
+      background: #fff;
+      color: #1a1a1a;
+      font-size: 14px;
+      cursor: pointer;
+      transition: background 0.12s;
+    }
+
+    button:hover, select:hover { background: #f0f0ea; }
+    button:active { transform: scale(0.97); }
+
+    #btn-next { display: none; background: #378ADD; color: #fff; border-color: #2a6db5; font-weight: 600; }
+    #btn-next:hover { background: #2a6db5; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <h1>Tic-Tac-Toe</h1>
+  <p id="tagline">Best of 3 — no ties allowed!</p>
+
+  <div id="scoreboard">
+    <div class="score-card active" id="card-you">
+      <div class="label">You (X)</div>
+      <div class="num" id="score-you">0</div>
+    </div>
+    <div class="score-card" id="card-games">
+      <div class="label">Games</div>
+      <div class="num" id="score-games">0</div>
+    </div>
+    <div class="score-card" id="card-ai">
+      <div class="label">AI (O)</div>
+      <div class="num" id="score-ai">0</div>
+    </div>
+  </div>
+
+  <div id="winner-banner">
+    <h3 id="banner-title"></h3>
+    <p id="banner-sub"></p>
+  </div>
+
+  <div id="status">Your turn!</div>
+  <div id="board"></div>
+  <div id="commentary"></div>
+
+  <div id="controls">
+    <select id="difficulty">
+      <option value="easy">Easy AI</option>
+      <option value="medium" selected>Medium AI</option>
+      <option value="hard">Hard AI</option>
+    </select>
+    <button id="btn-next" onclick="nextGame()">Next game</button>
+    <button onclick="resetAll()">New match</button>
+    <button onclick="window.location.href='index.html'">← Home</button>
+  </div>
+</div>
+
+<script>
+  const WIN_LINES = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+
+  let board, gameOver, matchOver, yourScore, aiScore, gamesPlayed, yourTurn;
+
+  function init() {
+    board = Array(9).fill(null);
+    gameOver = false;
+    yourTurn = true;
+    renderBoard();
+    document.getElementById('btn-next').style.display = 'none';
+    document.getElementById('winner-banner').style.display = 'none';
+    setStatus("Your turn!");
+    setCommentary("");
+    highlightTurn();
+  }
+
+  function resetAll() {
+    yourScore = 0; aiScore = 0; gamesPlayed = 0;
+    matchOver = false;
+    updateScoreboard();
+    init();
+  }
+
+  function renderBoard() {
+    const el = document.getElementById('board');
+    el.innerHTML = '';
+    board.forEach((v, i) => {
+      const cell = document.createElement('div');
+      cell.className = 'cell' + (v ? ' taken ' + v.toLowerCase() : '');
+      cell.textContent = v === 'X' ? '✕' : v === 'O' ? '○' : '';
+      if (!v && !gameOver && !matchOver && yourTurn)
+        cell.onclick = () => playerMove(i);
+      el.appendChild(cell);
+    });
+  }
+
+  function highlightWin(line) {
+    const cells = document.querySelectorAll('.cell');
+    line.forEach(i => cells[i].classList.add('win'));
+  }
+
+  function checkWinner(b) {
+    for (const [a, c, d] of WIN_LINES) {
+      if (b[a] && b[a] === b[c] && b[a] === b[d])
+        return { winner: b[a], line: [a, c, d] };
+    }
+    return null;
+  }
+
+  function boardFull(b) { return b.every(v => v); }
+
+  function playerMove(i) {
+    if (board[i] || gameOver || matchOver || !yourTurn) return;
+    board[i] = 'X';
+    yourTurn = false;
+    renderBoard();
+    const result = checkWinner(board);
+    if (result) { endGame('X', result.line); return; }
+    if (boardFull(board)) { handleTie(); return; }
+    setStatus("AI is thinking...");
+    setTimeout(aiMove, 500);
+  }
+
+  function aiMove() {
+    const diff = document.getElementById('difficulty').value;
+    let idx;
+    if (diff === 'hard') idx = bestMove(board);
+    else if (diff === 'medium') idx = Math.random() < 0.7 ? bestMove(board) : randomMove(board);
+    else idx = randomMove(board);
+
+    board[idx] = 'O';
+    yourTurn = true;
+    renderBoard();
+    const result = checkWinner(board);
+    if (result) { endGame('O', result.line); return; }
+    if (boardFull(board)) { handleTie(); return; }
+    setStatus("Your turn!");
+  }
+
+  function handleTie() {
+    setCommentary("It's a tie — no draws allowed! Replaying this round...");
+    setStatus("Tie! Replaying...");
+    setTimeout(() => {
+      board = Array(9).fill(null);
+      gameOver = false;
+      yourTurn = true;
+      renderBoard();
+      setStatus("Your turn!");
+      setCommentary("Board cleared. Go again!");
+    }, 1800);
+  }
+
+  function endGame(winner, line) {
+    gameOver = true;
+    gamesPlayed++;
+    highlightWin(line);
+    if (winner === 'X') {
+      yourScore++;
+      setCommentary(pickRandom(winComments));
+    } else {
+      aiScore++;
+      setCommentary(pickRandom(loseComments));
+    }
+    updateScoreboard();
+    document.getElementById('btn-next').style.display = 'inline-block';
+    if (yourScore === 3) { endMatch('You'); return; }
+    if (aiScore === 3)   { endMatch('AI');  return; }
+    setStatus(winner === 'X' ? "You win this round!" : "AI wins this round!");
+    highlightTurn();
+  }
+
+  function endMatch(who) {
+    matchOver = true;
+    const banner = document.getElementById('winner-banner');
+    banner.style.display = 'block';
+    document.getElementById('banner-title').textContent =
+      who === 'You' ? "You won the match!" : "AI won the match!";
+    document.getElementById('banner-sub').textContent =
+      `Final score — You: ${yourScore}  |  AI: ${aiScore}  |  Games played: ${gamesPlayed}`;
+    setStatus(who === 'You' ? "Congratulations!" : "Better luck next time!");
+    setCommentary(who === 'You' ? pickRandom(matchWinComments) : pickRandom(matchLoseComments));
+  }
+
+  function nextGame() { init(); }
+
+  function updateScoreboard() {
+    document.getElementById('score-you').textContent   = yourScore;
+    document.getElementById('score-ai').textContent    = aiScore;
+    document.getElementById('score-games').textContent = gamesPlayed;
+  }
+
+  function highlightTurn() {
+    document.getElementById('card-you').classList.toggle('active',  yourTurn);
+    document.getElementById('card-ai').classList.toggle('active',  !yourTurn);
+  }
+
+  function setStatus(msg)     { document.getElementById('status').textContent     = msg; }
+  function setCommentary(msg) { document.getElementById('commentary').textContent = msg; }
+  function pickRandom(arr)    { return arr[Math.floor(Math.random() * arr.length)]; }
+
+  function bestMove(b) {
+    let best = -Infinity, idx = randomMove(b);
+    b.forEach((v, i) => {
+      if (!v) {
+        b[i] = 'O';
+        const score = minimax(b, 0, false);
+        b[i] = null;
+        if (score > best) { best = score; idx = i; }
+      }
+    });
+    return idx;
+  }
+
+  function minimax(b, depth, isMax) {
+    const res = checkWinner(b);
+    if (res) return res.winner === 'O' ? 10 - depth : depth - 10;
+    if (boardFull(b)) return 0;
+    let best = isMax ? -Infinity : Infinity;
+    b.forEach((v, i) => {
+      if (!v) {
+        b[i] = isMax ? 'O' : 'X';
+        const score = minimax(b, depth + 1, !isMax);
+        b[i] = null;
+        best = isMax ? Math.max(best, score) : Math.min(best, score);
+      }
+    });
+    return best;
+  }
+
+  function randomMove(b) {
+    const open = b.map((v, i) => v ? null : i).filter(i => i !== null);
+    return open[Math.floor(Math.random() * open.length)];
+  }
+
+  const winComments = [
+    "Nice move! You got me that time.",
+    "Well played — I didn't see that coming.",
+    "You win this round. I'll be ready next time.",
+    "Good game! You outplayed me.",
+    "Can't argue with that. Well done!",
+  ];
+  const loseComments = [
+    "Better luck next round!",
+    "I saw that coming from a mile away.",
+    "Too easy. Bring your A-game!",
+    "That's one for me. Keep trying!",
+    "The AI strikes back!",
+  ];
+  const matchWinComments = [
+    "Incredible — you beat the machine!",
+    "Champion! You played brilliantly.",
+    "3-0? You're unstoppable!",
+    "You dominated this match. Respect.",
+  ];
+  const matchLoseComments = [
+    "Better luck next match!",
+    "The AI wins the series. Rematch?",
+    "Three in a row for the machine!",
+    "Don't give up — try again!",
+  ];
+
+  resetAll();
+</script>
+</body>
+</html>

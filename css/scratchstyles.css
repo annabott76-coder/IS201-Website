@@ -1,0 +1,31 @@
+body {
+    background-color: #ffeef5;
+    font-family: Arial;
+    color: #333;
+    text-align: center;
+}
+
+/* links */
+a {
+    color: hotpink;
+    text-decoration: none;
+}
+
+/* sections */
+div {
+    margin: 20px;
+}
+
+/* headings */
+h1 {
+    color: deeppink;
+}
+
+h2 {
+    color: purple;
+}
+ul {
+    list-style-type: disc;
+    padding-left: 20px;
+}
+
